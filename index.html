@@ -23,20 +23,21 @@ const openPicket = (t, file, title, height, fullscreen = false) =>
 window.TrelloPowerUp.initialize({
   'board-buttons': function (t) {
     return [
-      { text: '+ MELDING', condition: 'edit', callback: () => openPicket(t, 'melding.html', 'Nieuwe melding', 690) },
-      { text: '+ MEDEWERKER', condition: 'edit', callback: () => openPicket(t, 'medewerker.html', 'Medewerker toevoegen', 520) },
+      { text: '+ NIEUWE MELDING', condition: 'edit', callback: () => openPicket(t, 'melding.html', 'Nieuwe melding', 690) },
       { text: 'INZICHTEN', condition: 'edit', callback: () => openPicket(t, 'dashboard.html', 'PICKET | Inzichten', 770, true) }
     ];
   },
+  'card-detail-badges': function (t) {return [{title:'PICKET',text:'Gegevens controleren',callback:()=>openPicket(t,'gegevens.html','Gegevens controleren',790)}]},
   'card-buttons': function (t) {
     // Respond immediately: Trello times out slow capability handlers.
     // The backend determines whether the selected card is an incident or an
     // employee card, and rejects invalid actions without modifying the card.
     return [
       { text: 'Bedrijf instellen', condition: 'edit', callback: () => openPicket(t, 'bedrijf.html', 'Bedrijf instellen', 430) },
-      { text: 'Kaart koppelen', condition: 'edit', callback: () => openPicket(t, 'koppelen.html', 'Bestaande kaart koppelen', 660) },
+      { text: 'Gegevens controleren', condition: 'edit', callback: () => openPicket(t, 'gegevens.html', 'PICKET | Gegevens controleren', 790) },
       { text: 'In behandeling nemen', condition: 'edit', callback: () => openPicket(t, 'status.html?mode=claim', 'In behandeling nemen', 465) },
-      { text: 'Afhandelen', condition: 'edit', callback: () => openPicket(t, 'status.html?mode=close', 'Melding afhandelen', 570) }
+      { text: 'Afhandelen', condition: 'edit', callback: () => openPicket(t, 'status.html?mode=close', 'Melding afhandelen', 570) },
+      { text: 'Heropenen', condition: 'edit', callback: () => openPicket(t, 'heropenen.html', 'Melding heropenen', 430) }
     ];
   }
 });
