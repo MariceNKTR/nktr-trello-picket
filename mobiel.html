@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NKTR PICKET | Compacte meldingen</title><link rel="stylesheet" href="./style.css">
+<style>
+:root{color-scheme:dark}body{max-width:840px;margin:auto;padding:clamp(12px,3vw,24px);line-height:1.45}
+.mobile-heading{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mobile-heading h1{font-size:clamp(21px,5vw,29px);margin:0}.stack{display:grid;gap:12px;margin-top:14px}
+.incident{border:1px solid #627081;border-radius:12px;background:#2a3340;padding:16px;min-width:0}
+.incident h2{font-size:18px;margin:4px 0}.subline{color:#c6d1de;font-size:13px}
+.mobile-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}.mobile-actions button{min-height:43px;padding:10px 12px;flex:1 1 125px}
+textarea{box-sizing:border-box;width:100%;min-height:90px;margin-top:9px;resize:vertical}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:15px 0}
+.toolbar label{display:grid;gap:4px;flex:1 1 150px}.toolbar select{min-height:42px}
+#message{white-space:pre-wrap}a.open-card{color:#cbb6fb;text-decoration:underline}
+@media(max-width:540px){.mobile-actions{display:grid;grid-template-columns:1fr 1fr}.mobile-actions button{min-width:0}.mobile-heading button{width:100%}}
+</style></head><body>
+<div class="mobile-heading"><div><small>NKTR STUDIO / PICKET</small><h1>Meldingen</h1></div><button id="new" type="button">+ Nieuwe melding</button></div>
+<p class="subline">Compacte weergave binnen Trello. Alleen voor bevoegde PICKET-bordleden.</p>
+<div id="message" class="notice" role="status">Meldingen laden…</div>
+<div class="toolbar"><label>Status<select id="status"><option value="OPEN">Open</option><option value="IN BEHANDELING">In behandeling</option><option value="AFGEHANDELD">Afgehandeld</option></select></label>
+<label><span><input type="checkbox" id="mine"> Alleen mijn meldingen</span></label><button type="button" id="refresh" class="secondary">Vernieuwen</button></div>
+<div id="queue" class="stack"></div>
+<script src="https://p.trellocdn.com/power-up.min.js"></script><script src="./common.js"></script><script>
+'use strict';
+(async()=>{
+ const t=window.TrelloPowerUp.iframe();const $=id=>document.getElementById(id);
+ let busy=false;
+ const btn=(text,fn,cls='secondary')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.addEventListener('click',fn);return b};
+ const node=(tag,value)=>{const e=document.createElement(tag);e.textContent=String(value??'');return e};
+ const message=s=>{$('message').textContent=s};
+ const run=async fn=>{if(busy)return;busy=true;try{await fn()}catch(e){message('Niet bevestigd: '+e.message)}finally{busy=false}};
+ $('new').onclick=()=>{window.location.href='./melding.html'};
+ async function reload(){
+  message('Meldingen laden…');$('queue').replaceChildren();
+  const x=await Picket.call(t,'/api/queue','picket-queue',{status:$('status').value,mine:$('mine').checked});
+  for(const r of x.incidents||[]){
+   const article=document.createElement('article');article.className='incident';
+   article.append(node('div',r.company||'Bedrijf nog niet gekozen'),node('h2',r.name),
+    node('div',`${r.type} · ${r.shift_date||'Datum onbekend'} · ${r.status}`));
+   if(r.owner_name)article.append(node('p','Verantwoordelijke: '+r.owner_name));
+   const link=document.createElement('a');link.className='open-card';link.href='https://trello.com/c/'+r.card_id;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Trello-kaart';article.append(link);
+   const actions=document.createElement('div');actions.className='mobile-actions';
+   if(r.status==='OPEN')actions.append(btn('In behandeling nemen',()=>run(async()=>{
+     if(!confirm('Deze melding in behandeling nemen?'))return;
+     await Picket.call(t,'/api/claim','picket-claim',{cardId:r.card_id});await reload();
+   })));
+   if(r.status==='IN BEHANDELING'){
+     const close=btn('Afhandelen',()=>{
+       const existing=article.querySelector('div.close-box');if(existing){existing.remove();return;}
+       const holder=document.createElement('div');holder.className='close-box';holder.style.marginTop='10px';
+       const label=node('label','Afsluitnotitie (minimaal 10 tekens)');
+       const note=document.createElement('textarea');note.maxLength=500;note.minLength=10;note.placeholder='Welke actie is uitgevoerd?';
+       holder.append(label,note,btn('Bevestig afhandeling',()=>run(async()=>{
+         const value=note.value.trim();if(value.length<10||value.length>500)throw Error('Afsluitnotitie: 10–500 tekens');
+         if(!confirm('Deze melding als afgehandeld registreren?'))return;
+         await Picket.call(t,'/api/close','picket-close',{cardId:r.card_id,note:value});await reload();
+       })));article.append(holder);
+     });actions.append(close);
+   }
+   if(r.status==='AFGEHANDELD'){
+     actions.append(btn('Heropenen',()=>run(async()=>{
+       const reason=prompt('Reden voor heropenen (minimaal 10 tekens):');if(reason===null)return;
+       if(reason.trim().length<10||reason.trim().length>500)throw Error('Reden: 10–500 tekens');
+       if(!confirm('Melding heropenen?'))return;
+       await Picket.call(t,'/api/reopen','picket-reopen',{cardId:r.card_id,reason:reason.trim()});await reload();
+     })));
+   }
+   article.append(actions);$('queue').append(article);
+  }
+  message((x.incidents||[]).length+' meldingen weergegeven'+(x.limited?' · lijst beperkt tot recente resultaten':'')+'.');
+  if(!(x.incidents||[]).length)$('queue').append(node('p','Geen meldingen in deze selectie.'));
+ }
+ $('refresh').onclick=()=>run(reload);$('status').onchange=()=>run(reload);$('mine').onchange=()=>run(reload);
+ await run(reload);
+})();
+</script></body></html>
