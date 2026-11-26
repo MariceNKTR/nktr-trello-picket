@@ -24,7 +24,8 @@ window.TrelloPowerUp.initialize({
   'board-buttons': function (t) {
     return [
       { text: '+ NIEUWE MELDING', condition: 'edit', callback: () => openPicket(t, 'melding.html', 'Nieuwe melding', 690) },
-      { text: 'INZICHTEN', condition: 'edit', callback: () => openPicket(t, 'dashboard.html', 'PICKET | Inzichten', 770, true) }
+      { text: 'INZICHTEN', condition: 'edit', callback: () => openPicket(t, 'dashboard.html', 'PICKET | Inzichten', 770, true) },
+      { text: 'MELDINGEN | COMPACT', condition: 'edit', callback: () => openPicket(t, 'mobiel.html', 'PICKET | Meldingen', 760, true) }
     ];
   },
   'card-detail-badges': function (t) {return [{title:'PICKET',text:'Gegevens controleren',callback:()=>openPicket(t,'gegevens.html','Gegevens controleren',790)}]},
