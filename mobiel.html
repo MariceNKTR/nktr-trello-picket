@@ -17,6 +17,7 @@ textarea{box-sizing:border-box;width:100%;min-height:90px;margin-top:9px;resize:
 <div class="mobile-heading"><div><small>NKTR STUDIO / PICKET</small><h1>Meldingen</h1></div><button id="new" type="button">+ Nieuwe melding</button></div>
 <p class="subline">Compacte weergave binnen Trello. Alleen voor bevoegde PICKET-bordleden.</p>
 <div id="message" class="notice" role="status">Meldingen laden…</div>
+<div class="notice" style="margin-top:8px">Mijn Trello-ID voor PICKET Mobile staging: <code id="myTrelloId">Laden…</code> <button id="copyTrelloId" class="secondary" type="button">Kopieer ID</button></div>
 <div class="toolbar"><label>Status<select id="status"><option value="OPEN">Open</option><option value="IN BEHANDELING">In behandeling</option><option value="AFGEHANDELD">Afgehandeld</option></select></label>
 <label><span><input type="checkbox" id="mine"> Alleen mijn meldingen</span></label><button type="button" id="refresh" class="secondary">Vernieuwen</button></div>
 <div id="queue" class="stack"></div>
@@ -25,6 +26,12 @@ textarea{box-sizing:border-box;width:100%;min-height:90px;margin-top:9px;resize:
 (async()=>{
  const t=window.TrelloPowerUp.iframe();const $=id=>document.getElementById(id);
  let busy=false;
+ try{
+   const myId=await t.member('id');
+   if(!/^[0-9a-f]{24}$/i.test(myId))throw Error('Trello ID niet gevonden');
+   $('myTrelloId').textContent=myId;
+   $('copyTrelloId').onclick=async()=>{try{await navigator.clipboard.writeText(myId);$('copyTrelloId').textContent='Gekopieerd'}catch{prompt('Kopieer je Trello-ID:',myId)}};
+ }catch(err){$('myTrelloId').textContent='Niet beschikbaar';$('copyTrelloId').disabled=true}
  const btn=(text,fn,cls='secondary')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.addEventListener('click',fn);return b};
  const node=(tag,value)=>{const e=document.createElement(tag);e.textContent=String(value??'');return e};
  const message=s=>{$('message').textContent=s};
